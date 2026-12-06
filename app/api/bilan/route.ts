@@ -40,7 +40,6 @@ export async function POST(req: Request) {
 
   const r = await anthropic({
     max_tokens: 2000,
-    temperature: 0.2,
     system: BILAN_SYSTEM,
     messages: [{ role: "user", content: `Transcripción de la sesión:\n\n${transcript}\n\nDevuelve solo el JSON.` }],
   });

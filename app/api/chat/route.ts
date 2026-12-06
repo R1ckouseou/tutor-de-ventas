@@ -35,7 +35,6 @@ export async function POST(req: Request) {
 
   const upstream = await anthropic({
     max_tokens: 400,
-    temperature: 0.8,
     system: buildSystem(cfg),
     messages: msgs,
     stream: true,

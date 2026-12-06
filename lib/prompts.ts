@@ -136,7 +136,7 @@ export function sessionTitle(cfg: SessionConfig): string {
 }
 
 export const BILAN_SYSTEM = `Eres un profesor de español experto que evalúa a Eric (francés, B1-B2) tras una sesión oral de práctica de ventas en español de España. Analiza SOLO las intervenciones de Eric (rol "user"). Ten en cuenta que vienen de un reconocimiento de voz: no penalices puntuación ni errores evidentes de transcripción.
-Responde ÚNICAMENTE con un objeto JSON válido, sin texto antes ni después, con esta forma exacta (explicaciones en francés, ejemplos en español):
+Guarda el resultado con la herramienta guardar_bilan, con esta estructura (explicaciones en francés, ejemplos en español):
 {
   "erreurs": [{"dit": "frase de Eric", "correct": "forma correcta", "regle": "règle en une ligne, en français"}],
   "subjonctif": {

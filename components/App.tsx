@@ -7,7 +7,7 @@ import { PROSPECTS } from "@/lib/content/prospects";
 import { PHASES, PHASE_COMPLETE } from "@/lib/content/tunnel";
 import { getCode } from "@/lib/client/api";
 import { unlockSpeech } from "@/lib/client/tts";
-import type { SavedSession } from "@/lib/client/db";
+import { getOngoing, saveSession, type SavedSession } from "@/lib/client/db";
 import Session from "./Session";
 import Bilans, { BilanView } from "./Bilans";
 import Settings, { loadSettings, type AppSettings } from "./Settings";
@@ -17,7 +17,7 @@ type Screen =
   | { name: "smalltalk" }
   | { name: "rdv" }
   | { name: "subj" }
-  | { name: "session"; cfg: SessionConfig }
+  | { name: "session"; cfg: SessionConfig; resume?: SavedSession }
   | { name: "bilans" }
   | { name: "bilan"; session: SavedSession }
   | { name: "settings" };
@@ -26,10 +26,14 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: "home" });
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [hasCode, setHasCode] = useState(true);
+  const [ongoing, setOngoing] = useState<SavedSession | null>(null);
+
+  const refreshOngoing = () => getOngoing().then(setOngoing).catch(() => setOngoing(null));
 
   useEffect(() => {
     setSettings(loadSettings());
     setHasCode(!!getCode());
+    refreshOngoing();
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
 
@@ -43,6 +47,7 @@ export default function App() {
   };
   const home = () => {
     setHasCode(!!getCode());
+    refreshOngoing();
     go({ name: "home" });
   };
 
@@ -52,7 +57,9 @@ export default function App() {
     case "session":
       return (
         <Session
+          key={screen.resume?.id ?? "new"}
           cfg={screen.cfg}
+          resume={screen.resume}
           settings={settings}
           onExit={home}
           onBilan={(s) => go({ name: "bilan", session: s })}
@@ -84,6 +91,32 @@ export default function App() {
         <p className="banner" onClick={() => go({ name: "settings" })}>
           Entre ton code d&apos;accès dans les réglages avant la première session.
         </p>
+      )}
+      {ongoing && (
+        <div className="resume">
+          <button
+            className="resume-main"
+            onClick={() => {
+              unlockSpeech();
+              go({ name: "session", cfg: ongoing.cfg, resume: ongoing });
+            }}
+          >
+            <b>Reprendre la session interrompue</b>
+            <small>
+              {ongoing.title} · {ongoing.messages.filter((m) => m.role === "user").length} répliques
+            </small>
+          </button>
+          <button
+            className="icon"
+            aria-label="Ignorer"
+            onClick={async () => {
+              await saveSession({ ...ongoing, ongoing: false });
+              setOngoing(null);
+            }}
+          >
+            ×
+          </button>
+        </div>
       )}
       <div className="grid">
         <button className="big c1" onClick={() => go({ name: "smalltalk" })}>

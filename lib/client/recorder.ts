@@ -15,33 +15,62 @@ function pickMime(): { mime: string; ext: string } {
   return { mime: "", ext: "m4a" };
 }
 
+function streamAlive() {
+  return !!stream && stream.getAudioTracks().some((t) => t.readyState === "live");
+}
+
 export class Recorder {
   private rec: MediaRecorder | null = null;
   private chunks: Blob[] = [];
   private fmt = pickMime();
 
   async start() {
-    if (!stream || stream.getTracks().every((t) => t.readyState === "ended")) {
+    // Android coupe parfois le micro quand l'écran se met en veille ou qu'on change d'appli : on le rouvre.
+    if (!streamAlive()) {
+      stream?.getTracks().forEach((t) => t.stop());
       stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
     }
     this.chunks = [];
-    this.rec = this.fmt.mime ? new MediaRecorder(stream, { mimeType: this.fmt.mime }) : new MediaRecorder(stream);
+    this.rec = this.fmt.mime ? new MediaRecorder(stream!, { mimeType: this.fmt.mime }) : new MediaRecorder(stream!);
     this.rec.ondataavailable = (e) => e.data.size && this.chunks.push(e.data);
-    this.rec.start();
+    this.rec.start(1000); // un morceau par seconde : rien n'est perdu si l'enregistrement s'interrompt
   }
 
   stop(): Promise<File> {
     return new Promise((resolve) => {
-      if (!this.rec) return resolve(new File([], "empty"));
-      this.rec.onstop = () => {
-        const type = this.rec?.mimeType || this.fmt.mime || "audio/mp4";
+      const rec = this.rec;
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        const type = rec?.mimeType || this.fmt.mime || "audio/mp4";
         const blob = new Blob(this.chunks, { type });
-        resolve(new File([blob], `audio.${type.includes("webm") ? "webm" : type.includes("ogg") ? "ogg" : "m4a"}`, { type }));
+        const ext = type.includes("webm") ? "webm" : type.includes("ogg") ? "ogg" : "m4a";
+        this.rec = null;
+        resolve(new File([blob], `audio.${ext}`, { type }));
       };
-      this.rec.stop();
+      if (!rec || rec.state === "inactive") return finish();
+      rec.onstop = finish;
+      // Filet de sécurité : si le navigateur n'émet jamais « stop », on envoie ce qu'on a.
+      setTimeout(finish, 2500);
+      try {
+        rec.stop();
+      } catch {
+        finish();
+      }
     });
+  }
+
+  cancel() {
+    try {
+      if (this.rec && this.rec.state !== "inactive") this.rec.stop();
+    } catch {
+      /* déjà arrêté */
+    }
+    this.rec = null;
+    this.chunks = [];
   }
 }
 

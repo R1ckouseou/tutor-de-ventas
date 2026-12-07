@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { kickoff, sessionTitle, type SessionConfig } from "@/lib/prompts";
-import { bilan as fetchBilan, chat, transcribe, type Msg } from "@/lib/client/api";
+import { kickoff, sessionTitle, type Erreur, type SessionConfig } from "@/lib/prompts";
+import { bilan as fetchBilan, chat, correct, transcribe, type Correction, type Msg } from "@/lib/client/api";
 import { Recorder, releaseMic } from "@/lib/client/recorder";
 import { SentenceSpeaker, speak, speakable, stopSpeaking } from "@/lib/client/tts";
 import { saveSession, type SavedSession } from "@/lib/client/db";
@@ -15,11 +15,15 @@ export default function Session({
   settings,
   onExit,
   onBilan,
+  resume,
+  ephemeral = false,
 }: {
   cfg: SessionConfig;
   settings: AppSettings;
   onExit: () => void;
-  onBilan: (s: SavedSession) => void;
+  onBilan?: (s: SavedSession) => void;
+  resume?: SavedSession;
+  ephemeral?: boolean; // exercice express : ni sauvegarde ni bilan
 }) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [streaming, setStreaming] = useState("");
@@ -28,16 +32,18 @@ export default function Session({
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState("");
   const [revealed, setRevealed] = useState<Set<number>>(new Set());
-  const [startedAt] = useState(() => Date.now());
+  const [startedAt] = useState(() => (resume ? new Date(resume.date).getTime() : Date.now()));
   const [now, setNow] = useState(Date.now());
+  const [drill, setDrill] = useState<Erreur[] | null>(null);
 
   const recorder = useRef<Recorder | null>(null);
   const msgsRef = useRef<Msg[]>([]);
-  const idRef = useRef(`${Date.now()}`);
+  const idRef = useRef(resume?.id ?? `${Date.now()}`);
   const bottom = useRef<HTMLDivElement>(null);
   const started = useRef(false);
 
   const tts = { voiceURI: settings.voiceURI, rate: settings.rate };
+  const liveCorr = settings.liveCorr && !ephemeral && cfg.mode !== "revision" && cfg.mode !== "subj-drill";
 
   const setMsgs = (m: Msg[]) => {
     msgsRef.current = m;
@@ -55,6 +61,7 @@ export default function Session({
 
   const persist = useCallback(
     async (extra?: Partial<SavedSession>) => {
+      if (ephemeral) return null;
       const visible = msgsRef.current.filter((m) => !m.hidden);
       if (visible.filter((m) => m.role === "user").length === 0) return null;
       const s: SavedSession = {
@@ -62,13 +69,14 @@ export default function Session({
         date: new Date(startedAt).toISOString(),
         title: sessionTitle(cfg),
         cfg,
-        messages: visible.map(({ role, content }) => ({ role, content })),
+        messages: visible.map(({ role, content, corr }) => (corr ? { role, content, corr } : { role, content })),
+        ongoing: true,
         ...extra,
       };
       await saveSession(s).catch(() => {});
       return s;
     },
-    [cfg, startedAt],
+    [cfg, startedAt, ephemeral],
   );
 
   const respond = useCallback(
@@ -84,10 +92,10 @@ export default function Session({
           speaker.push(chunk);
         });
         speaker.flush();
-        setMsgs([...history, { role: "assistant", content: full.trim() }]);
+        // msgsRef peut avoir reçu une correction entre-temps : on repart de sa version.
+        setMsgs([...msgsRef.current, { role: "assistant", content: full.trim() }]);
       } catch (e) {
         setError((e as Error).message);
-        setMsgs(history);
       } finally {
         setStreaming("");
         setStatus("idle");
@@ -97,30 +105,48 @@ export default function Session({
     [cfg, settings.voiceURI, settings.rate],
   );
 
-  // L'interlocuteur ouvre la conversation.
+  // Démarrage : l'interlocuteur ouvre la conversation, ou on reprend une session interrompue.
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    const first: Msg[] = [{ role: "user", content: kickoff(cfg), hidden: true }];
-    setMsgs(first);
-    respond(first);
+    const first: Msg = { role: "user", content: kickoff(cfg), hidden: true };
+    if (resume?.messages.length) {
+      const restored: Msg[] = [first, ...resume.messages];
+      setMsgs(restored);
+      if (restored[restored.length - 1].role === "user") respond(restored);
+      return;
+    }
+    setMsgs([first]);
+    respond([first]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(
     () => () => {
+      recorder.current?.cancel();
       stopSpeaking();
-      releaseMic();
+      if (!ephemeral) releaseMic();
     },
-    [],
+    [ephemeral],
   );
+
+  const attachCorrection = (index: number, c: Correction) => {
+    const copy = [...msgsRef.current];
+    if (!copy[index]) return;
+    copy[index] = { ...copy[index], corr: c };
+    setMsgs(copy);
+    persist();
+  };
 
   const sendText = async (text: string) => {
     const t = text.trim();
     if (!t) return;
+    const prevAssistant = [...msgsRef.current].reverse().find((m) => m.role === "assistant")?.content ?? "";
     const history: Msg[] = [...msgsRef.current, { role: "user", content: t }];
+    const index = history.length - 1;
     setMsgs(history);
     persist();
+    if (liveCorr) correct(t, prevAssistant).then((c) => c && attachCorrection(index, c));
     await respond(history);
     persist();
   };
@@ -131,6 +157,11 @@ export default function Session({
       setStatus("transcribing");
       try {
         const file = await recorder.current!.stop();
+        if (file.size < 1000) {
+          setError("Enregistrement vide. Appuie, parle, puis appuie à nouveau.");
+          setStatus("idle");
+          return;
+        }
         const text = await transcribe(file);
         if (!text) {
           setError("Je n'ai rien entendu. Réessaie en parlant plus près du micro.");
@@ -158,58 +189,64 @@ export default function Session({
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
 
   const finish = async () => {
+    recorder.current?.cancel();
     stopSpeaking();
+    if (ephemeral) return onExit();
     releaseMic();
     const userTurns = msgsRef.current.filter((m) => m.role === "user" && !m.hidden).length;
     if (userTurns < 2) {
       if (userTurns === 0 || confirm("Session trop courte pour un bilan. Quitter quand même ?")) {
-        await persist();
+        await persist({ ongoing: false });
         onExit();
       }
       return;
     }
     setStatus("bilan");
+    setError("");
     try {
       const b = await fetchBilan(msgsRef.current);
-      const s = await persist({ bilan: b });
-      if (s) onBilan(s);
+      const s = await persist({ bilan: b, ongoing: false });
+      if (s) onBilan?.(s);
     } catch (e) {
-      await persist();
-      setError((e as Error).message + " La session est sauvegardée sans bilan.");
+      await persist({ ongoing: false });
+      setError((e as Error).message + " La session est sauvegardée : tu peux réessayer le bilan avec « Terminer ».");
       setStatus("idle");
     }
   };
 
   const minutes = Math.floor((now - startedAt) / 60000);
   const busy = status === "transcribing" || status === "thinking" || status === "bilan";
+  const lastIsUser = messages[messages.length - 1]?.role === "user";
 
   const micLabel = {
     idle: "Appuie et parle",
     recording: "Appuie pour envoyer",
     transcribing: "Transcription…",
-    thinking: "Il réfléchit…",
+    thinking: ephemeral ? "Sofía réfléchit…" : "Il réfléchit…",
     bilan: "Bilan en cours…",
   }[status];
 
   return (
-    <main className="session">
+    <main className={"session" + (ephemeral ? " express" : "")}>
       <header className="top">
         <button className="icon" aria-label="Quitter" onClick={finish} disabled={status === "bilan"}>
           ←
         </button>
         <h1 className="small-title">{sessionTitle(cfg)}</h1>
-        <span className="timer">{minutes} min</span>
+        <span className="timer">{ephemeral ? "" : `${minutes} min`}</span>
       </header>
 
       <div className="chat">
         {messages.map((m, i) =>
           m.hidden ? null : (
-            <div
-              key={i}
-              className={`bubble ${m.role}${m.role === "assistant" && settings.hideText && !revealed.has(i) ? " blurred" : ""}`}
-              onClick={() => m.role === "assistant" && setRevealed(new Set(revealed).add(i))}
-            >
-              {m.role === "assistant" ? renderTutor(m.content) : m.content}
+            <div key={i} className={`msg ${m.role}`}>
+              <div
+                className={`bubble ${m.role}${m.role === "assistant" && settings.hideText && !revealed.has(i) ? " blurred" : ""}`}
+                onClick={() => m.role === "assistant" && setRevealed(new Set(revealed).add(i))}
+              >
+                {m.role === "assistant" ? renderTutor(m.content) : m.content}
+              </div>
+              {m.corr && <CorrectionCard c={m.corr} onSpeak={(t) => speak(t, tts, 0.9)} onDrill={() => { stopSpeaking(); setDrill(m.corr!.erreurs); }} />}
             </div>
           ),
         )}
@@ -218,7 +255,7 @@ export default function Session({
         {error && (
           <p className="error">
             {error}
-            {status === "idle" && messages[messages.length - 1]?.role === "user" && (
+            {status === "idle" && lastIsUser && (
               <button className="link" onClick={() => respond(msgsRef.current)}>
                 Réessayer
               </button>
@@ -244,7 +281,7 @@ export default function Session({
             {typing ? "Micro" : "Clavier"}
           </button>
           <button className="secondary end" onClick={finish} disabled={busy}>
-            Terminer
+            {ephemeral ? "Retour" : "Terminer"}
           </button>
         </div>
 
@@ -270,7 +307,48 @@ export default function Session({
           </button>
         )}
       </footer>
+
+      {drill && (
+        <div className="overlay">
+          <Session
+            cfg={{ mode: "revision", erreurs: drill, express: true }}
+            settings={settings}
+            ephemeral
+            onExit={() => setDrill(null)}
+          />
+        </div>
+      )}
     </main>
+  );
+}
+
+function CorrectionCard({ c, onSpeak, onDrill }: { c: Correction; onSpeak: (t: string) => void; onDrill: () => void }) {
+  if (c.ok && !c.mieux) return <div className="corr ok">✓ Correct</div>;
+  return (
+    <div className="corr">
+      {c.erreurs.map((e, i) => (
+        <div key={i} className="corr-line">
+          <span className="wrong">{e.dit}</span> →{" "}
+          <button className="say" onClick={() => onSpeak(e.correct)} title="Écouter">
+            {e.correct} 🔊
+          </button>
+          <div className="rule">{e.regle}</div>
+        </div>
+      ))}
+      {c.mieux && (
+        <div className="corr-line">
+          <span className="muted">Plus naturel : </span>
+          <button className="say" onClick={() => onSpeak(c.mieux)}>
+            {c.mieux} 🔊
+          </button>
+        </div>
+      )}
+      {c.erreurs.length > 0 && (
+        <button className="drill-btn" onClick={onDrill}>
+          S&apos;entraîner tout de suite
+        </button>
+      )}
+    </div>
   );
 }
 

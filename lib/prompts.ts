@@ -7,7 +7,7 @@ export type SessionConfig =
   | { mode: "rdv"; prospectId: number; phase: number }
   | { mode: "subj-conv"; prospectId: number }
   | { mode: "subj-drill" }
-  | { mode: "revision"; erreurs: Erreur[] };
+  | { mode: "revision"; erreurs: Erreur[]; express?: boolean };
 
 export type Erreur = { dit: string; correct: string; regle?: string };
 
@@ -119,7 +119,9 @@ export function kickoff(cfg: SessionConfig): string {
     case "subj-drill":
       return "(Saluda a Eric en una frase y da la primera frase incompleta.)";
     case "revision":
-      return "(Saluda a Eric en una frase, dile cuántos puntos vais a trabajar y da el primer ejercicio.)";
+      return cfg.express
+        ? `(Ejercicio exprés en plena conversación: sin saludar, da directamente el primer ejercicio. Haz 2 ejercicios por cada error de la lista (${cfg.erreurs.length} error(es)) y después dile en una frase que ya puede volver a su conversación.)`
+        : "(Saluda a Eric en una frase, dile cuántos puntos vais a trabajar y da el primer ejercicio.)";
     default:
       return "(Eric acaba de llegar a tu establecimiento. Salúdale tú primero, brevemente, en tu personaje.)";
   }
@@ -128,7 +130,7 @@ export function kickoff(cfg: SessionConfig): string {
 export function sessionTitle(cfg: SessionConfig): string {
   if (cfg.mode === "smalltalk") return "Small talk · " + (THEMES.find((t) => t.id === cfg.theme)?.label ?? "");
   if (cfg.mode === "subj-drill") return "Subjonctif · Drills";
-  if (cfg.mode === "revision") return `Révision · ${cfg.erreurs.length} erreur(s)`;
+  if (cfg.mode === "revision") return cfg.express ? "Exercice express" : `Révision · ${cfg.erreurs.length} erreur(s)`;
   const p = PROSPECTS.find((x) => x.id === cfg.prospectId);
   if (cfg.mode === "subj-conv") return `Subjonctif · ${p?.nom}`;
   const ph = cfg.phase === PHASE_COMPLETE ? "RDV complet" : `Phase ${cfg.phase}`;

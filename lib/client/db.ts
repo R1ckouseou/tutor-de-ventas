@@ -1,5 +1,6 @@
 // Petit wrapper IndexedDB pour l'historique des sessions et des bilans.
 import type { Erreur, SessionConfig } from "../prompts";
+import type { Correction } from "./api";
 
 export type Bilan = {
   erreurs: { dit: string; correct: string; regle: string }[];
@@ -18,8 +19,9 @@ export type SavedSession = {
   date: string; // ISO
   title: string;
   cfg: SessionConfig;
-  messages: { role: "user" | "assistant"; content: string }[];
+  messages: { role: "user" | "assistant"; content: string; corr?: Correction }[];
   bilan?: Bilan;
+  ongoing?: boolean; // session pas encore terminée : on peut la reprendre
 };
 
 const DB = "tutor-de-ventas";
@@ -54,15 +56,25 @@ export async function listSessions(): Promise<SavedSession[]> {
   return all.sort((a, b) => b.date.localeCompare(a.date));
 }
 
+// Dernière session interrompue (fermeture de l'appli, plantage…) de moins de 12 h.
+export async function getOngoing(): Promise<SavedSession | null> {
+  const all = await listSessions();
+  const s = all[0];
+  if (!s?.ongoing || s.bilan) return null;
+  if (Date.now() - new Date(s.date).getTime() > 12 * 3600 * 1000) return null;
+  return s;
+}
+
 // Erreurs à retravailler : celles des bilans les plus récents, sans doublons.
 export function erreursDe(sessions: SavedSession[], max = 10): Erreur[] {
   const out: Erreur[] = [];
   const seen = new Set<string>();
   for (const s of sessions) {
-    if (!s.bilan) continue;
+    if (!s.bilan && !s.messages.some((m) => m.corr?.erreurs.length)) continue;
     const list: Erreur[] = [
-      ...s.bilan.erreurs,
-      ...s.bilan.subjonctif.rates.map((r) => ({ ...r, regle: "subjonctif" })),
+      ...(s.bilan?.erreurs ?? []),
+      ...s.messages.flatMap((m) => m.corr?.erreurs ?? []),
+      ...(s.bilan?.subjonctif.rates ?? []).map((r) => ({ ...r, regle: "subjonctif" })),
     ];
     for (const e of list) {
       const k = e.correct.toLowerCase().trim();

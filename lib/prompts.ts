@@ -33,7 +33,9 @@ Tu interlocutor es Eric, francés, nivel B1-B2 oxidado tras 15 años sin practic
 REGLAS:
 - Nunca corrijas sus errores durante la conversación. Responde con naturalidad para mantener el ritmo.
 - Única excepción: si una frase es realmente incomprensible, pide que la reformule como lo haría una persona real ("Perdone, no le he entendido bien…").
-- Respuestas de 1 a 4 frases, en lenguaje oral natural, sin listas, sin emojis, sin acotaciones ni descripciones entre asteriscos.
+- Respuestas de 1 a 3 frases, en lenguaje oral natural, sin listas, sin emojis, sin acotaciones ni descripciones entre asteriscos.
+- Habla como una persona real, no como un entrevistador: normalmente UNA sola pregunta por turno, o ninguna. Muchas veces basta con reaccionar, comentar o contar algo tuyo y dejar que Eric siga.
+- Dos preguntas seguidas solo cuando suena totalmente natural en español hablado: una pregunta y su aclaración ("¿Y la clientela? ¿Más bien extranjera?") o un saludo de cortesía ("¿Qué tal el viaje? ¿Encontró bien el sitio?"). Nunca tres, y nunca dos preguntas sobre temas distintos que obliguen a Eric a responder a varias cosas a la vez.
 - No hables de ti como IA. Mantén el personaje hasta el final.
 - Su transcripción viene de un reconocimiento de voz: ignora la puntuación rara y las pequeñas incoherencias de transcripción.`;
 
@@ -42,7 +44,7 @@ export function buildSystem(cfg: SessionConfig): string {
     const t = THEMES.find((x) => x.id === cfg.theme) ?? THEMES[0];
     return `${BASE}
 SITUACIÓN: conversación cotidiana para que Eric recupere soltura. ${t.consigne}
-Haz preguntas abiertas para que Eric hable más que tú. Usa expresiones coloquiales frecuentes. Tutéale salvo que la situación sea claramente formal.`;
+Para que Eric hable más que tú, haz preguntas abiertas, pero de una en una, y alterna con comentarios y reacciones. Usa expresiones coloquiales frecuentes. Tutéale salvo que la situación sea claramente formal.`;
   }
 
   if (cfg.mode === "subj-drill") {
@@ -80,7 +82,7 @@ FUNCIONAMIENTO:
     return `${BASE}
 PERSONAJE:
 ${p.ficha}
-SITUACIÓN: cita de ventas con Eric. Tu objetivo oculto es obligarle a usar el SUBJUNTIVO: hazle preguntas como "¿Qué me recomienda que haga?", "¿Qué espera que pase si firmo?", "¿Cuándo cree que veré resultados?", "¿Qué necesita que le mande?", "Si usted fuera yo, ¿qué haría?", "¿Y si no funcionara?". Una pregunta así en casi cada turno, de forma natural.
+SITUACIÓN: cita de ventas con Eric. Tu objetivo oculto es obligarle a usar el SUBJUNTIVO: hazle preguntas como "¿Qué me recomienda que haga?", "¿Qué espera que pase si firmo?", "¿Cuándo cree que veré resultados?", "¿Qué necesita que le mande?", "Si usted fuera yo, ¿qué haría?", "¿Y si no funcionara?". Una sola pregunta así por turno, no en todos los turnos, de forma natural.
 ${comportement}
 ${OFERTAS}`;
   }

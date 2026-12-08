@@ -11,6 +11,8 @@ import { getOngoing, saveSession, type SavedSession } from "@/lib/client/db";
 import Session from "./Session";
 import Prep from "./Prep";
 import { ConjGame, ConjHome } from "./Conjugaison";
+import { ExprGame, ExprHome } from "./Expressions";
+import type { ExprLevel } from "@/lib/expr/game";
 import type { Level } from "@/lib/conj/levels";
 import Bilans, { BilanView } from "./Bilans";
 import Settings, { loadSettings, type AppSettings } from "./Settings";
@@ -23,6 +25,8 @@ type Screen =
   | { name: "session"; cfg: SessionConfig; resume?: SavedSession }
   | { name: "prep"; cfg: SessionConfig }
   | { name: "conj" }
+  | { name: "expr" }
+  | { name: "exprGame"; level: ExprLevel; n: number }
   | { name: "game"; level: Level; n: number }
   | { name: "bilans" }
   | { name: "bilan"; session: SavedSession }
@@ -61,6 +65,26 @@ export default function App() {
   if (!settings) return null;
 
   switch (screen.name) {
+    case "expr":
+      return (
+        <ExprHome
+          onBack={home}
+          onPlay={(level) => {
+            unlockSpeech();
+            go({ name: "exprGame", level, n: Date.now() });
+          }}
+        />
+      );
+    case "exprGame":
+      return (
+        <ExprGame
+          key={screen.n}
+          level={screen.level}
+          settings={settings}
+          onBack={() => go({ name: "expr" })}
+          onNext={(level) => go({ name: "exprGame", level, n: Date.now() })}
+        />
+      );
     case "conj":
       return (
         <ConjHome
@@ -170,6 +194,10 @@ export default function App() {
         <button className="big c3" onClick={() => go({ name: "conj" })}>
           <span className="big-t">Conjugaison</span>
           <span className="big-s">Jeu à niveaux, spécial subjonctif</span>
+        </button>
+        <button className="big c5" onClick={() => go({ name: "expr" })}>
+          <span className="big-t">Expressions</span>
+          <span className="big-s">Parler naturel, idiomes, faux amis</span>
         </button>
         <button className="big c4" onClick={() => go({ name: "bilans" })}>
           <span className="big-t">Bilans</span>

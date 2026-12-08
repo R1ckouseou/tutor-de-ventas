@@ -697,3 +697,43 @@ h2 {
 .feedback .say {
   align-self: flex-start;
 }
+
+/* Jeu des expressions */
+.c5 {
+  background: linear-gradient(135deg, #8a4fa3, #5e3374);
+}
+.grid .big.c4 {
+  grid-column: span 2;
+  min-height: 90px;
+}
+.qcard .sentence.es {
+  font-size: 23px;
+  font-weight: 700;
+}
+.opts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.opt {
+  background: var(--panel);
+  border: 2px solid var(--panel2);
+  border-radius: 12px;
+  padding: 13px 14px;
+  text-align: left;
+  font-size: 16px;
+}
+.opt:disabled {
+  opacity: 1;
+}
+.opt.right-opt {
+  border-color: var(--ok);
+  background: #1f3a2c;
+}
+.opt.wrong-opt {
+  border-color: var(--bad);
+  background: #3d2424;
+}
+.opt.dim {
+  opacity: 0.45;
+}

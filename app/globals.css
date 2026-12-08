@@ -571,3 +571,129 @@ h2 {
 .prep-actions .secondary {
   flex: 1;
 }
+
+/* Jeu de conjugaison */
+.stars {
+  letter-spacing: 1px;
+  color: #4a5266;
+}
+.stars .on {
+  color: var(--accent2);
+}
+.level-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  white-space: nowrap;
+}
+.level-right small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.row.level.next {
+  outline: 2px solid var(--accent2);
+}
+.next-tag {
+  color: var(--accent2) !important;
+}
+.bar {
+  height: 6px;
+  background: var(--panel);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.bar div {
+  height: 100%;
+  background: var(--accent2);
+  transition: width 0.3s;
+}
+.game-stats {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 15px;
+}
+.game-stats .hot {
+  color: var(--accent2);
+  font-weight: 700;
+}
+.qcard {
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 18px 16px;
+  text-align: center;
+}
+.qcard .tense {
+  color: var(--accent2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.qcard .pron {
+  font-size: 30px;
+  font-weight: 700;
+  margin: 12px 0 4px;
+}
+.qcard .sentence {
+  font-size: 20px;
+  margin: 12px 0 6px;
+}
+.blank {
+  color: var(--accent2);
+  font-weight: 700;
+}
+.qcard .verb {
+  font-size: 19px;
+  margin: 4px 0 0;
+}
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.answer input {
+  font: inherit;
+  font-size: 22px;
+  text-align: center;
+  color: var(--text);
+  background: var(--panel);
+  border: 2px solid var(--panel2);
+  border-radius: 12px;
+  padding: 14px;
+}
+.accents {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.accents button {
+  background: var(--panel2);
+  border-radius: 8px;
+  width: 42px;
+  height: 42px;
+  font-size: 19px;
+}
+.feedback {
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.feedback p {
+  margin: 0;
+}
+.feedback.fb-ok,
+.feedback.fb-accent {
+  background: #1f3a2c;
+}
+.feedback.fb-wrong {
+  background: #3d2424;
+}
+.fb-title {
+  font-weight: 700;
+  font-size: 18px;
+}
+.feedback .say {
+  align-self: flex-start;
+}

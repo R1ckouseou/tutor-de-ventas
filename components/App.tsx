@@ -10,6 +10,8 @@ import { unlockSpeech } from "@/lib/client/tts";
 import { getOngoing, saveSession, type SavedSession } from "@/lib/client/db";
 import Session from "./Session";
 import Prep from "./Prep";
+import { ConjGame, ConjHome } from "./Conjugaison";
+import type { Level } from "@/lib/conj/levels";
 import Bilans, { BilanView } from "./Bilans";
 import Settings, { loadSettings, type AppSettings } from "./Settings";
 
@@ -20,6 +22,8 @@ type Screen =
   | { name: "subj" }
   | { name: "session"; cfg: SessionConfig; resume?: SavedSession }
   | { name: "prep"; cfg: SessionConfig }
+  | { name: "conj" }
+  | { name: "game"; level: Level; n: number }
   | { name: "bilans" }
   | { name: "bilan"; session: SavedSession }
   | { name: "settings" };
@@ -57,6 +61,27 @@ export default function App() {
   if (!settings) return null;
 
   switch (screen.name) {
+    case "conj":
+      return (
+        <ConjHome
+          onBack={home}
+          onPlay={(level) => {
+            unlockSpeech();
+            go({ name: "game", level, n: Date.now() });
+          }}
+          onOral={() => go({ name: "subj" })}
+        />
+      );
+    case "game":
+      return (
+        <ConjGame
+          key={screen.n}
+          level={screen.level}
+          settings={settings}
+          onBack={() => go({ name: "conj" })}
+          onNext={(level) => go({ name: "game", level, n: Date.now() })}
+        />
+      );
     case "prep":
       return (
         <Prep
@@ -91,7 +116,7 @@ export default function App() {
     case "rdv":
       return <RdvSetup onBack={home} onStart={start} />;
     case "subj":
-      return <SubjSetup onBack={home} onStart={start} />;
+      return <SubjSetup onBack={() => go({ name: "conj" })} onStart={start} />;
   }
 
   return (
@@ -142,9 +167,9 @@ export default function App() {
           <span className="big-t">Rendez-vous</span>
           <span className="big-s">Ton tunnel, phase par phase, 6 prospects</span>
         </button>
-        <button className="big c3" onClick={() => go({ name: "subj" })}>
-          <span className="big-t">Subjonctif</span>
-          <span className="big-s">En situation ou en drills de 2 min</span>
+        <button className="big c3" onClick={() => go({ name: "conj" })}>
+          <span className="big-t">Conjugaison</span>
+          <span className="big-s">Jeu à niveaux, spécial subjonctif</span>
         </button>
         <button className="big c4" onClick={() => go({ name: "bilans" })}>
           <span className="big-t">Bilans</span>

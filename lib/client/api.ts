@@ -131,3 +131,21 @@ export async function bilan(messages: Msg[]): Promise<Bilan> {
   if (!r.ok) await fail(r);
   return (await r.json()) as Bilan;
 }
+
+export type Prep = {
+  objectif: string;
+  vocabulaire: { es: string; fr: string }[];
+  phrases: { es: string; fr: string }[];
+  piege: string;
+  echauffement: string;
+};
+
+export async function prep(cfg: SessionConfig): Promise<Prep> {
+  const r = await robustFetch(
+    "/api/prep",
+    { method: "POST", headers: headers({ "content-type": "application/json" }), body: JSON.stringify({ cfg }) },
+    30000,
+  );
+  if (!r.ok) await fail(r);
+  return (await r.json()) as Prep;
+}

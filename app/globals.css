@@ -513,3 +513,61 @@ h2 {
   display: block;
   color: var(--muted);
 }
+
+/* Préparation */
+.prep .timer.done {
+  color: var(--ok);
+}
+.prep-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mini-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 14px;
+}
+.pairs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pair {
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pair .say {
+  font-size: 16px;
+}
+.pair .fr {
+  color: var(--muted);
+  font-size: 14px;
+}
+.pair .fr.hidden-fr {
+  filter: blur(5px);
+}
+.prep .card {
+  margin: 0;
+}
+.prep-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  padding: 12px 0 calc(env(safe-area-inset-bottom) + 8px);
+  background: var(--bg);
+}
+.prep-actions .primary {
+  flex: 2;
+}
+.prep-actions .secondary {
+  flex: 1;
+}

@@ -153,3 +153,21 @@ Guarda el resultado con la herramienta guardar_bilan, con esta estructura (expli
   "conseil": "un conseil concret en français pour la prochaine session"
 }
 Máximo 5 errores (los más importantes y recurrentes), 5 expresiones, 3 ocasiones. "fluidite" es una nota de 1 a 10. Si Eric habló muy poco, dilo en "conseil".`;
+
+// Contexte public de la session, pour la préparation (sans les données cachées du prospect).
+export function prepContext(cfg: SessionConfig): string {
+  if (cfg.mode === "smalltalk") {
+    const t = THEMES.find((x) => x.id === cfg.theme) ?? THEMES[0];
+    return `Conversación cotidiana / small talk. Tema: ${t.label}. Situación: ${t.consigne}`;
+  }
+  if (cfg.mode === "subj-drill" || cfg.mode === "subj-conv") {
+    return "Práctica del subjuntivo en contexto de ventas turísticas: recomendar que, esperar que, cuando + subjuntivo, para que, aunque, no creo que, si + imperfecto de subjuntivo.";
+  }
+  if (cfg.mode === "revision") return "Revisión de errores.";
+  const p = PROSPECTS.find((x) => x.id === cfg.prospectId) ?? PROSPECTS[0];
+  const fases = cfg.phase === PHASE_COMPLETE ? PHASES : PHASES.filter((x) => x.id === cfg.phase);
+  return `Cita de ventas de Petit Futé con ${p.nom}, ${p.role} en ${p.lieu} (${p.caractere}, dificultad ${p.difficulte}).
+${cfg.phase === PHASE_COMPLETE ? "Cita completa, todas las fases." : ""}
+${fases.map((f) => `Fase "${f.titulo}": ${f.objectif}\nPreguntas del vendedor: ${f.preguntas.join(" / ")}`).join("\n")}
+${cfg.phase === 6 || cfg.phase === PHASE_COMPLETE ? `Productos que puede proponer: Ficha Premium, Pack 3D/4D (guía + web), posts patrocinados, artículo patrocinado, packs.` : ""}`;
+}

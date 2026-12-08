@@ -9,6 +9,7 @@ import { getCode } from "@/lib/client/api";
 import { unlockSpeech } from "@/lib/client/tts";
 import { getOngoing, saveSession, type SavedSession } from "@/lib/client/db";
 import Session from "./Session";
+import Prep from "./Prep";
 import Bilans, { BilanView } from "./Bilans";
 import Settings, { loadSettings, type AppSettings } from "./Settings";
 
@@ -18,6 +19,7 @@ type Screen =
   | { name: "rdv" }
   | { name: "subj" }
   | { name: "session"; cfg: SessionConfig; resume?: SavedSession }
+  | { name: "prep"; cfg: SessionConfig }
   | { name: "bilans" }
   | { name: "bilan"; session: SavedSession }
   | { name: "settings" };
@@ -43,7 +45,8 @@ export default function App() {
   };
   const start = (cfg: SessionConfig) => {
     unlockSpeech(); // geste utilisateur : débloque la voix sur iOS
-    go({ name: "session", cfg });
+    if (settings?.prep && cfg.mode !== "revision") go({ name: "prep", cfg });
+    else go({ name: "session", cfg });
   };
   const home = () => {
     setHasCode(!!getCode());
@@ -54,6 +57,18 @@ export default function App() {
   if (!settings) return null;
 
   switch (screen.name) {
+    case "prep":
+      return (
+        <Prep
+          cfg={screen.cfg}
+          settings={settings}
+          onBack={home}
+          onStart={() => {
+            unlockSpeech();
+            go({ name: "session", cfg: screen.cfg });
+          }}
+        />
+      );
     case "session":
       return (
         <Session

@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { getCode, setCode } from "@/lib/client/api";
 import { speak, waitForVoices } from "@/lib/client/tts";
 
-export type AppSettings = { voiceURI: string; rate: number; hideText: boolean; liveCorr: boolean };
+export type AppSettings = { voiceURI: string; rate: number; hideText: boolean; liveCorr: boolean; prep: boolean };
 
 const KEY = "tdv-settings";
-const DEFAULTS: AppSettings = { voiceURI: "", rate: 1, hideText: false, liveCorr: true };
+const DEFAULTS: AppSettings = { voiceURI: "", rate: 1, hideText: false, liveCorr: true, prep: true };
 
 export function loadSettings(): AppSettings {
   try {
@@ -100,6 +100,11 @@ export default function Settings({
       <button className="secondary" onClick={() => speak("Hola, buenos días. ¿Qué tal el viaje? Siéntese, por favor.", settings)}>
         Tester la voix
       </button>
+
+      <label className="toggle">
+        <input type="checkbox" checked={settings.prep} onChange={(e) => update({ prep: e.target.checked })} />
+        Proposer une préparation de 3 min avant chaque session (vocabulaire, phrases clés, piège, échauffement ; toujours possible de passer)
+      </label>
 
       <label className="toggle">
         <input type="checkbox" checked={settings.liveCorr} onChange={(e) => update({ liveCorr: e.target.checked })} />

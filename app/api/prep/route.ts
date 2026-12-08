@@ -57,7 +57,7 @@ export async function POST(req: Request) {
     tools: [TOOL],
     tool_choice: { type: "tool", name: "guardar_preparacion" },
     messages: [{ role: "user", content: `Situación:\n${prepContext(cfg)}` }],
-  });
+  }, req);
   if (!r.ok) return Response.json({ error: `Anthropic ${r.status}` }, { status: 502 });
 
   const data = (await r.json()) as { content?: { type: string; input?: Record<string, unknown> }[] };

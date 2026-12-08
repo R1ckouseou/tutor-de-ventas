@@ -39,6 +39,21 @@ Pour une voix plus naturelle sur Android : Paramètres › Accessibilité (ou Ge
 - **Repetir más despacio** relit la dernière réplique lentement. **Clavier** permet d'écrire au lieu de parler.
 - Réglage « Masquer le texte » : les réponses sont floutées pour travailler l'écoute ; touche une bulle pour la lire.
 
+## Faire tester l'appli à quelqu'un (codes invités)
+
+Ne donne jamais ton propre code. Crée plutôt un code invité, que tu peux révoquer quand tu veux :
+
+1. Vercel › ton projet › **Settings › Environment Variables**.
+2. Ajoute (ou modifie) la variable `GUEST_CODES`, par exemple :
+   `Sofia:playa2026:2026-12-31`
+   Le format est `prénom:code:date de fin`. La date est facultative : sans elle, le code reste valable jusqu'à ce que tu le retires. Pour plusieurs invités, sépare-les par des virgules :
+   `Sofia:playa2026:2026-12-31, Marc:tapas77`
+3. **Deployments › ⋯ › Redeploy** (environ 1 minute).
+
+Le tuteur appelle alors l'invité par son prénom. Pour **révoquer** un code, retire-le de `GUEST_CODES` (ou change-le), puis redéploie. Un code dont la date est passée est refusé automatiquement.
+
+Les sessions des invités utilisent tes clés API (quelques centimes par session) et leurs bilans restent sur leur téléphone.
+
 ## Coûts
 
 - Vercel, Groq : gratuits à ce volume.

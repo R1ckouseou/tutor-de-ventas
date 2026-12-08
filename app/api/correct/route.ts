@@ -63,7 +63,7 @@ export async function POST(req: Request) {
         content: `${context ? `Lo que acaba de decir su interlocutor: "${String(context).slice(0, 800)}"\n\n` : ""}Frase de Eric: "${s}"`,
       },
     ],
-  });
+  }, req);
   if (!r.ok) return Response.json({ error: `Anthropic ${r.status}` }, { status: 502 });
 
   const data = (await r.json()) as { content?: { type: string; input?: Record<string, unknown> }[] };

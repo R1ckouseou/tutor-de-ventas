@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     system: buildSystem(cfg),
     messages: msgs,
     stream: true,
-  });
+  }, req);
 
   if (!upstream.ok || !upstream.body) {
     const err = await upstream.text();

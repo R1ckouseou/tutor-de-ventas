@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     tools: [BILAN_TOOL],
     tool_choice: { type: "tool", name: "guardar_bilan" },
     messages: [{ role: "user", content: `Transcripción de la sesión:\n\n${transcript}\n\nGuarda el bilan con la herramienta guardar_bilan.` }],
-  });
+  }, req);
 
   if (!r.ok) {
     const err = await r.text();
